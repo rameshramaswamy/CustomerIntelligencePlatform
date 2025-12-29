@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: customer_intel
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+      # Mount the migration script to run on init
+      - ../supabase/migrations/001_init_schema.sql:/docker-entrypoint-initdb.d/init.sql
+
+redis:
+    image: redis:7-alpine
+    # Enable AOF persistence and set password
+    command: redis-server --requirepass secure_password_change_me --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+      
+  api:
+    build: ../../backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/customer_intel
+      SECRET_KEY: dev_secret_key_change_in_prod
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  worker_default:
+    build: ../../backend
+    command: celery -A app.worker.celery_app worker --loglevel=info -Q default,dlq --concurrency=4
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/customer_intel
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      SECRET_KEY: dev_secret_key_change_in_prod
+    depends_on:
+      - db
+      - redis
+
+  worker_high_priority:
+    build: ../../backend
+    command: celery -A app.worker.celery_app worker --loglevel=info -Q high_priority --concurrency=2
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/customer_intel
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      SECRET_KEY: dev_secret_key_change_in_prod
+    depends_on:
+      - db
+      - redis
+
+  flower:
+    image: mher/flower
+    command: celery --broker=redis://:secure_password_change_me@redis:6379/0 flower
+    ports:
+      - "5555:5555"
+    depends_on:
+      - redis

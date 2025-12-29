@@ -1,0 +1,29 @@
+
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+gunicorn==21.2.0
+sqlalchemy==2.0.25
+alembic==1.13.1
+asyncpg==0.29.0
+pydantic-settings==2.1.0
+python-jose[cryptography]==3.3.0
+httpx==0.26.0
+orjson==3.9.12  # Faster JSON parsing
+structlog==24.1.0  # Structured logging
+asgi-correlation-id==4.3.0 # Request tracing
+slowapi==0.1.9
+prometheus-fastapi-instrumentator==7.0.0
+celery==5.3.6
+redis==5.0.1
+
+flower==2.0.1  # Celery Monitoring
+redis[hiredis]==5.0.1
+uvloop==0.19.0
+
+litellm==1.17.0
+tenacity==8.2.3
+tiktoken==0.5.2
+langchain-text-splitters==0.0.1
+
+redis==5.0.1
+langsmith==0.0.87
